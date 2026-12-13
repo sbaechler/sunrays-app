@@ -40,6 +40,8 @@ export function Document({ children }: { children?: ReactNode }) {
 				<meta name="theme-color" content="#0e1c2a" />
 				{/* SEO / Social Cards */}
 				<meta name="description" content={APP_DESCRIPTION} />
+				{/* Kanonische URL: bündelt http/https- und Query-State-Varianten (?lat=…) */}
+				<link rel="canonical" href={`${SITE_ORIGIN}/`} />
 				<meta property="og:title" content="Sunrays" />
 				<meta property="og:description" content={APP_DESCRIPTION} />
 				<meta property="og:type" content="website" />
