@@ -20,17 +20,17 @@ type Pages = {
 };
 
 type RouteFiles = {
-  "root.tsx": {
+  "root.tsx": | {
     id: "root";
     page: "/" | "/rechtliches";
   };
-  "./routes/_index.tsx": {
+  "./routes/_index.tsx": | {
     id: "routes/_index";
-    page: "/";
+    page: | "/";
   };
-  "./routes/rechtliches.tsx": {
+  "./routes/rechtliches.tsx": | {
     id: "routes/rechtliches";
-    page: "/rechtliches";
+    page: | "/rechtliches";
   };
 };
 

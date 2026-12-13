@@ -5,8 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import babel from 'vite-plugin-babel';
-import { cloudflare } from "@cloudflare/vite-plugin";
-
 
 // `.env` lives at the monorepo root, not inside this workspace.
 const envDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,7 +29,6 @@ export default defineConfig(({ mode }) => ({
 		}),
 		reactRouter(),
 		tailwindcss(),
-		cloudflare({ configPath: '../wrangler.jsonc' }),
 	],
 	resolve: {
 		preserveSymlinks: false,

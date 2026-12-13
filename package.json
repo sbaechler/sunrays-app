@@ -15,7 +15,6 @@
     "deploy": "turbo build && wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.2",
     "eslint-plugin-import": "^2.32.0",
     "prettier": "^3.9.6",
     "prettier-plugin-organize-imports": "^4.3.0",
