@@ -22,7 +22,7 @@ Einmalige manuelle Einrichtung (Account-gebunden, kann nicht automatisiert werde
 2. Build-Konfiguration:
    - **Build command:** `npm run build`
    - **Build output directory:** `frontend/build/client`
-   - **Node version:** `22` (Environment Variable `NODE_VERSION=22`)
+   - **Node version:** `24.24.0` (Environment Variable `NODE_VERSION=24.24.0`, wie `.nvmrc`)
 3. **Environment Variables setzen** (siehe Tabelle unten) — die `.env` ist gitignored und wird
    **nicht** mitgepusht, deshalb müssen die Tokens direkt in den Pages-Build-Settings hinterlegt
    werden. Ohne `VITE_CESIUM_ION_TOKEN` startet die 3D-Ansicht im degradierten Modus (FR10).
