@@ -37,10 +37,8 @@
 		"tailwindcss-animate": "^1.0.7"
 	},
 	"devDependencies": {
-		"@babel/core": "^7.29.7",
-		"@babel/preset-typescript": "^7.29.7",
 		"@lingui/cli": "^6.6.0",
-		"@lingui/vite-plugin": "^6.6.0",
+		"@lingui/vite-plugin": "^6.13.0",
 		"@playwright/test": "^1.61.1",
 		"@react-router/dev": "^8.5.4",
 		"@repo/eslint-config": "*",
@@ -51,7 +49,6 @@
 		"@types/react-dom": "^19.2.3",
 		"autoprefixer": "^10.5.2",
 		"prettier": "^3.9.4",
-		"vite-plugin-babel": "^1.7.3",
 		"vitest": "^4.1.9"
 	}
 }
