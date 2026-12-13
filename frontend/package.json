@@ -16,7 +16,7 @@
 		"format": "prettier --write ."
 	},
 	"dependencies": {
-		"@cesium/engine": "^26.1.0",
+		"@cesium/engine": "~26.1.0",
 		"@lingui/core": "^6.6.0",
 		"@lingui/react": "^6.6.0",
 		"@react-router/node": "^7.15.1",
