@@ -19,9 +19,20 @@
  * Tracking über keydown/keyup).
  */
 import type { MarkerPosition } from '#/Map/state';
-import type { SunPath } from '@repo/solar';
+import {
+	BoundingSphere,
+	Cartesian2,
+	Cartesian3,
+	Cartographic,
+	Math as CesiumMath,
+	Color,
+	HeadingPitchRange,
+	Matrix4,
+	PerspectiveFrustum,
+} from '@cesium/core';
 import * as Cesium from '@cesium/engine';
 import '@cesium/engine/Source/Widget/CesiumWidget.css';
+import type { SunPath } from '@repo/solar';
 import { useEffect, useRef, useState } from 'react';
 
 const FAN_LENGTH_METERS = 250;
@@ -101,8 +112,7 @@ export function CesiumView({
 		});
 		viewer.scene.globe.depthTestAgainstTerrain = true;
 		if (import.meta.env.DEV) {
-			(window as unknown as { __sunraysViewer?: Cesium.CesiumWidget }).__sunraysViewer =
-				viewer;
+			(window as unknown as { __sunraysViewer?: Cesium.CesiumWidget }).__sunraysViewer = viewer;
 		}
 		viewer.scene.renderError.addEventListener((_scene, error) => {
 			console.error('Cesium renderError:', error instanceof Error ? error.message : error);
@@ -133,18 +143,18 @@ export function CesiumView({
 		})();
 
 		// Position unter dem Cursor bestimmen (Terrain/Gebäude, sonst Ellipsoid)
-		const pickGround = (position: Cesium.Cartesian2): MarkerPosition | null => {
+		const pickGround = (position: Cartesian2): MarkerPosition | null => {
 			const cartesian =
 				viewer.scene.pickPosition(position) ??
 				viewer.camera.pickEllipsoid(position, viewer.scene.globe.ellipsoid);
 			if (!cartesian) return null;
-			const carto = Cesium.Cartographic.fromCartesian(cartesian);
+			const carto = Cartographic.fromCartesian(cartesian);
 			return {
-				lat: Cesium.Math.toDegrees(carto.latitude),
-				lon: Cesium.Math.toDegrees(carto.longitude),
+				lat: CesiumMath.toDegrees(carto.latitude),
+				lon: CesiumMath.toDegrees(carto.longitude),
 			};
 		};
-		const picksMarker = (position: Cesium.Cartesian2): boolean => {
+		const picksMarker = (position: Cartesian2): boolean => {
 			if (!markerEntityRef.current) return false;
 			const picked = viewer.scene.pick(position) as { id?: unknown } | undefined;
 			return picked?.id === markerEntityRef.current;
@@ -164,14 +174,10 @@ export function CesiumView({
 		window.addEventListener('blur', onWindowBlur);
 
 		// Aktuelle Marker-Weltposition (inkl. vertikalem Versatz)
-		const markerWorldPosition = (): Cesium.Cartesian3 | null => {
+		const markerWorldPosition = (): Cartesian3 | null => {
 			const m = markerRef.current;
 			if (!m) return null;
-			return Cesium.Cartesian3.fromDegrees(
-				m.lon,
-				m.lat,
-				groundHeightRef.current + (m.heightOffset ?? 0),
-			);
+			return Cartesian3.fromDegrees(m.lon, m.lat, groundHeightRef.current + (m.heightOffset ?? 0));
 		};
 
 		// Marker-Änderung aus der 3D-Interaktion melden: die Position wird
@@ -196,8 +202,7 @@ export function CesiumView({
 		// erst beim Loslassen neu berechnet. Mit gehaltenem ⌘ wird stattdessen
 		// vertikal gezogen (Höhe über Grund).
 		let dragging = false;
-		let verticalDrag: { startY: number; startOffset: number; metersPerPixel: number } | null =
-			null;
+		let verticalDrag: { startY: number; startOffset: number; metersPerPixel: number } | null = null;
 		let verticalDragOffset = 0;
 
 		const applyVerticalOffset = (offset: number) => {
@@ -206,7 +211,7 @@ export function CesiumView({
 			if (!m || !entity) return;
 			verticalDragOffset = offset;
 			const ground = groundHeightRef.current;
-			const top = Cesium.Cartesian3.fromDegrees(m.lon, m.lat, ground + offset);
+			const top = Cartesian3.fromDegrees(m.lon, m.lat, ground + offset);
 			entity.position = new Cesium.ConstantPositionProperty(top);
 			if (entity.point) {
 				entity.point.heightReference = new Cesium.ConstantProperty(
@@ -218,7 +223,7 @@ export function CesiumView({
 				line.show = offset > 0;
 				if (line.polyline) {
 					line.polyline.positions = new Cesium.ConstantProperty([
-						Cesium.Cartesian3.fromDegrees(m.lon, m.lat, ground),
+						Cartesian3.fromDegrees(m.lon, m.lat, ground),
 						top,
 					]);
 				}
@@ -233,11 +238,8 @@ export function CesiumView({
 				// Pixel→Meter am Marker: Frustum-Höhe in Marker-Distanz / Canvas-Höhe
 				const world = markerWorldPosition();
 				const frustum = viewer.camera.frustum;
-				const fovy =
-					frustum instanceof Cesium.PerspectiveFrustum ? (frustum.fovy ?? 1) : 1;
-				const distance = world
-					? Cesium.Cartesian3.distance(viewer.camera.position, world)
-					: 1000;
+				const fovy = frustum instanceof PerspectiveFrustum ? (frustum.fovy ?? 1) : 1;
+				const distance = world ? Cartesian3.distance(viewer.camera.position, world) : 1000;
 				verticalDrag = {
 					startY: event.position.y,
 					startOffset: markerRef.current?.heightOffset ?? 0,
@@ -256,8 +258,7 @@ export function CesiumView({
 				const raw =
 					verticalDrag.startOffset +
 					(verticalDrag.startY - event.endPosition.y) * verticalDrag.metersPerPixel;
-				const offset =
-					raw < SNAP_TO_GROUND_METERS ? 0 : Math.min(raw, MAX_HEIGHT_OFFSET);
+				const offset = raw < SNAP_TO_GROUND_METERS ? 0 : Math.min(raw, MAX_HEIGHT_OFFSET);
 				applyVerticalOffset(offset);
 				return;
 			}
@@ -269,12 +270,8 @@ export function CesiumView({
 					const offset = markerRef.current?.heightOffset ?? 0;
 					markerEntityRef.current.position = new Cesium.ConstantPositionProperty(
 						offset > 0
-							? Cesium.Cartesian3.fromDegrees(
-									pos.lon,
-									pos.lat,
-									groundHeightRef.current + offset,
-								)
-							: Cesium.Cartesian3.fromDegrees(pos.lon, pos.lat),
+							? Cartesian3.fromDegrees(pos.lon, pos.lat, groundHeightRef.current + offset)
+							: Cartesian3.fromDegrees(pos.lon, pos.lat),
 					);
 					viewer.scene.requestRender();
 				}
@@ -362,12 +359,9 @@ export function CesiumView({
 		const aim = (groundHeight: number) => {
 			if (cancelled) return;
 			viewer.camera.flyToBoundingSphere(
-				new Cesium.BoundingSphere(
-					Cesium.Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight),
-					1,
-				),
+				new BoundingSphere(Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight), 1),
 				{
-					offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-40), height),
+					offset: new HeadingPitchRange(0, CesiumMath.toRadians(-40), height),
 					duration: firstAim ? 0 : 1.2,
 				},
 			);
@@ -380,7 +374,7 @@ export function CesiumView({
 		if (firstAim || !hasTerrain) aim(0);
 		if (hasTerrain) {
 			void Cesium.sampleTerrainMostDetailed(terrain, [
-				Cesium.Cartographic.fromDegrees(marker.lon, marker.lat),
+				Cartographic.fromDegrees(marker.lon, marker.lat),
 			])
 				.then(([pos]) => aim(pos?.height ?? 0))
 				.catch(() => {
@@ -424,7 +418,7 @@ export function CesiumView({
 		const terrain = viewer.terrainProvider;
 		if (terrain && !(terrain instanceof Cesium.EllipsoidTerrainProvider)) {
 			void Cesium.sampleTerrainMostDetailed(terrain, [
-				Cesium.Cartographic.fromDegrees(marker.lon, marker.lat),
+				Cartographic.fromDegrees(marker.lon, marker.lat),
 			])
 				.then(([pos]) => build(pos?.height ?? 0))
 				.catch(() => build(0));
@@ -435,28 +429,22 @@ export function CesiumView({
 		function buildFanAndMarker(groundHeight: number) {
 			if (!viewer || !marker || !path) return;
 			const heightOffset = marker.heightOffset ?? 0;
-			const gold = Cesium.Color.fromCssColorString('#c9a24a');
-			const teal = Cesium.Color.fromCssColorString('#4ca2a8');
+			const gold = Color.fromCssColorString('#c9a24a');
+			const teal = Color.fromCssColorString('#4ca2a8');
 
 			// Marker: auf dem Boden geklemmt, mit vertikalem Versatz absolut
 			markerEntityRef.current = viewer.entities.add({
 				position:
 					heightOffset > 0
-						? Cesium.Cartesian3.fromDegrees(
-								marker.lon,
-								marker.lat,
-								groundHeight + heightOffset,
-							)
-						: Cesium.Cartesian3.fromDegrees(marker.lon, marker.lat),
+						? Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight + heightOffset)
+						: Cartesian3.fromDegrees(marker.lon, marker.lat),
 				point: {
 					pixelSize: 12,
 					color: gold,
-					outlineColor: Cesium.Color.fromCssColorString('#0e1c2a'),
+					outlineColor: Color.fromCssColorString('#0e1c2a'),
 					outlineWidth: 2,
 					heightReference:
-						heightOffset > 0
-							? Cesium.HeightReference.NONE
-							: Cesium.HeightReference.CLAMP_TO_GROUND,
+						heightOffset > 0 ? Cesium.HeightReference.NONE : Cesium.HeightReference.CLAMP_TO_GROUND,
 					disableDepthTestDistance: Number.POSITIVE_INFINITY,
 				},
 			});
@@ -466,8 +454,8 @@ export function CesiumView({
 				show: heightOffset > 0,
 				polyline: {
 					positions: [
-						Cesium.Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight),
-						Cesium.Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight + heightOffset),
+						Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight),
+						Cartesian3.fromDegrees(marker.lon, marker.lat, groundHeight + heightOffset),
 					],
 					width: 1.5,
 					material: new Cesium.PolylineDashMaterialProperty({
@@ -482,7 +470,7 @@ export function CesiumView({
 			const primitives = new Cesium.PrimitiveCollection();
 			const polylines = new Cesium.PolylineCollection();
 			const labels = new Cesium.LabelCollection();
-			const origin = Cesium.Cartesian3.fromDegrees(
+			const origin = Cartesian3.fromDegrees(
 				marker.lon,
 				marker.lat,
 				groundHeight + heightOffset + 2,
@@ -495,14 +483,14 @@ export function CesiumView({
 				text: string,
 				isEvent: boolean,
 			) => {
-				const az = Cesium.Math.toRadians(azimuthDeg);
-				const alt = Cesium.Math.toRadians(Math.max(altitudeDeg, 0));
-				const local = new Cesium.Cartesian3(
+				const az = CesiumMath.toRadians(azimuthDeg);
+				const alt = CesiumMath.toRadians(Math.max(altitudeDeg, 0));
+				const local = new Cartesian3(
 					Math.sin(az) * Math.cos(alt) * FAN_LENGTH_METERS,
 					Math.cos(az) * Math.cos(alt) * FAN_LENGTH_METERS,
 					Math.sin(alt) * FAN_LENGTH_METERS,
 				);
-				const end = Cesium.Matrix4.multiplyByPoint(enu, local, new Cesium.Cartesian3());
+				const end = Matrix4.multiplyByPoint(enu, local, new Cartesian3());
 				polylines.add({
 					positions: [origin, end],
 					width: isEvent ? 3 : 2,
@@ -515,10 +503,10 @@ export function CesiumView({
 					text,
 					font: `${isEvent ? '600 13px' : '500 13px'} system-ui`,
 					fillColor: isEvent ? teal : gold,
-					outlineColor: Cesium.Color.fromCssColorString('#0e1c2a'),
+					outlineColor: Color.fromCssColorString('#0e1c2a'),
 					outlineWidth: 3,
 					style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-					pixelOffset: new Cesium.Cartesian2(0, -12),
+					pixelOffset: new Cartesian2(0, -12),
 					disableDepthTestDistance: Number.POSITIVE_INFINITY,
 				});
 			};
