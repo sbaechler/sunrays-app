@@ -39,9 +39,5 @@
     "frontend",
     "ui",
     "packages/solar"
-  ],
-  "overrides": {
-    "zod-validation-error": "^4.0.2",
-    "zod": "^4.6.6"
-  }
+  ]
 }
